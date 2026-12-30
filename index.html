@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Razonamiento Inductivo: Segmento de Peso Máximo</title>
+  <style>
+    /* =========================================================================
+       VARIABLES DE DISEÑO Y RESET (100% AUTOCONTENIDO, SIN DEPENDENCIAS)
+       ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-light: #e2e8f0;
+      --border-mid: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-200: #c7d2fe;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+      --indigo-900: #312e81;
+
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a7f3d0;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-900: #064e3b;
+
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-500: #f59e0b;
+      --amber-600: #d97706;
+      --amber-900: #78350f;
+
+      --rose-50: #fff1f2;
+      --rose-200: #fecdd3;
+      --rose-700: #be123c;
+      --rose-900: #881337;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 35px rgba(15, 23, 42, 0.22);
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       LAYOUT PRINCIPAL
+       ========================================================================= */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    /* =========================================================================
+       CABECERA
+       ========================================================================= */
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .btn-manual {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-manual:hover {
+      background: var(--indigo-700);
+      transform: translateY(-1px);
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .header-subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       SELECTOR DE SECUENCIAS Y ENTRADA MANUAL
+       ========================================================================= */
+    .sequence-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .presets-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-right: 4px;
+    }
+
+    .btn-preset {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-mid);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-preset:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-preset.active {
+      border-color: var(--indigo-600);
+      background: var(--indigo-50);
+      color: var(--indigo-900);
+      font-weight: 700;
+    }
+
+    .custom-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 260px;
+      max-width: 380px;
+    }
+
+    .custom-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-mid);
+      background: var(--bg-page);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .custom-input:focus {
+      outline: none;
+      border-color: var(--indigo-600);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .btn-dark {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease;
+    }
+
+    .btn-dark:hover {
+      background: #0f172a;
+    }
+
+    .error-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-700);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* =========================================================================
+       TOAST / AVISO TEMPORAL
+       ========================================================================= */
+    .toast-banner {
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       VISUALIZADOR DEL VECTOR Y BARRAS ALINEADAS
+       ========================================================================= */
+    .viz-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .viz-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--indigo-100);
+      color: var(--indigo-900);
+    }
+
+    .step-badge.inductive {
+      background: var(--emerald-100);
+      color: var(--emerald-900);
+    }
+
+    .prefix-text {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch-indigo { background: var(--indigo-600); }
+    .swatch-emerald { background: var(--emerald-600); }
+    .swatch-pending {
+      background: var(--bg-page);
+      border: 2px dashed var(--border-mid);
+    }
+
+    .array-scroll {
+      overflow-x: auto;
+      padding: 8px 4px 14px;
+    }
+
+    .visual-stage {
+      position: relative;
+      margin: 0 auto;
+      min-height: 222px;
+    }
+
+    .prefix-frame {
+      position: absolute;
+      top: 26px;
+      left: 0;
+      height: 86px;
+      border-radius: var(--radius-md);
+      background: rgba(238, 242, 255, 0.72);
+      border: 2px solid var(--indigo-200);
+      pointer-events: none;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cells-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      padding-top: 30px;
+    }
+
+    .cell-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .cell-index-top {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+    }
+
+    .cell-index-top.processed {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .cell-pointer {
+      position: absolute;
+      top: -28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .pointer-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--indigo-600);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pointer-pill.challenge {
+      background: var(--amber-500);
+    }
+
+    .pointer-arrow {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--indigo-600);
+    }
+
+    .pointer-arrow.challenge {
+      border-top-color: var(--amber-500);
+    }
+
+    .cell-box {
+      width: 100%;
+      height: 52px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      border: 2px solid var(--border-mid);
+      transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .cell-box.processed {
+      background: #ffffff;
+      border-color: var(--indigo-200);
+      color: var(--text-main);
+    }
+
+    .cell-box.current {
+      background: var(--indigo-600);
+      border-color: var(--indigo-700);
+      color: #ffffff;
+      transform: scale(1.06);
+      box-shadow: var(--shadow-md);
+    }
+
+    .cell-box.pending {
+      background: var(--bg-page);
+      border-style: dashed;
+      border-color: var(--border-mid);
+      color: #94a3b8;
+    }
+
+    .cell-box.challenge-target {
+      background: var(--amber-50);
+      border-color: var(--amber-500);
+      color: var(--amber-900);
+      transform: scale(1.06);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Pistas de barras alineadas */
+    .bar-track {
+      position: relative;
+      height: 36px;
+      margin-top: 16px;
+    }
+
+    .bar-track + .bar-track {
+      margin-top: 10px;
+    }
+
+    .segment-bar {
+      position: absolute;
+      top: 0;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: var(--shadow-sm);
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .segment-bar.indigo {
+      background: var(--indigo-600);
+    }
+
+    .segment-bar.emerald {
+      background: var(--emerald-600);
+    }
+
+    /* =========================================================================
+       BARRA DE CONTROLES Y TOGGLES
+       ========================================================================= */
+    .controls-wrap {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .playback-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-ctrl {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-mid);
+      background: #ffffff;
+      color: var(--text-main);
+      transition: all 0.18s ease;
+    }
+
+    .btn-ctrl:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn-ctrl:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-ctrl.primary {
+      background: var(--indigo-600);
+      border-color: var(--indigo-600);
+      color: #ffffff;
+    }
+
+    .btn-ctrl.primary:hover:not(:disabled) {
+      background: var(--indigo-700);
+    }
+
+    .btn-ctrl.play {
+      background: var(--emerald-600);
+      border-color: var(--emerald-600);
+      color: #ffffff;
+      min-width: 142px;
+    }
+
+    .btn-ctrl.play:hover:not(:disabled) {
+      background: var(--emerald-700);
+    }
+
+    .btn-ctrl.play.playing {
+      background: var(--amber-600);
+      border-color: var(--amber-600);
+    }
+
+    .btn-ctrl.play.playing:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .speed-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .speed-select {
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .toggles-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .toggle-desc {
+      display: block;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: #cbd5e1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    .switch.on-indigo {
+      background: var(--indigo-600);
+    }
+
+    .switch.on-amber {
+      background: var(--amber-500);
+    }
+
+    .switch.on-indigo::after,
+    .switch.on-amber::after {
+      transform: translateX(20px);
+    }
+
+    /* =========================================================================
+       PANEL DE MODO RETO INDUCTIVO
+       ========================================================================= */
+    .challenge-card {
+      background: var(--amber-50);
+      border: 2px solid var(--amber-500);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .challenge-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--amber-900);
+    }
+
+    .challenge-subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--amber-900);
+    }
+
+    .challenge-q-label {
+      margin: 0 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--amber-900);
+    }
+
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .challenge-opt {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--amber-200);
+      background: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .challenge-opt:hover {
+      border-color: var(--indigo-600);
+    }
+
+    .challenge-opt.selected-indigo {
+      border-color: var(--indigo-600);
+      background: var(--indigo-50);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .challenge-opt.selected-emerald {
+      border-color: var(--emerald-600);
+      background: var(--emerald-50);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    .challenge-opt-tag {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--indigo-700);
+      margin-bottom: 3px;
+    }
+
+    .challenge-opt-text {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .challenge-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-amber {
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--amber-600);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.18s ease;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .btn-amber:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .feedback-box {
+      padding: 16px 18px;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .feedback-box.ok {
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-900);
+    }
+
+    .feedback-box.err {
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-900);
+    }
+
+    .feedback-box p {
+      margin: 4px 0 0;
+    }
+
+    /* =========================================================================
+       PANEL INFERIOR: RAZONAMIENTO INDUCTIVO + INVARIANTE + EXTENSIÓN 1995
+       ========================================================================= */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-indigo { background: var(--indigo-600); }
+    .dot-emerald { background: var(--emerald-600); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+    }
+
+    .metric-box.indigo {
+      background: var(--indigo-50);
+      border-color: var(--indigo-200);
+    }
+
+    .metric-box.emerald {
+      background: var(--emerald-50);
+      border-color: var(--emerald-200);
+    }
+
+    .metric-name {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-box.indigo .metric-name { color: var(--indigo-700); }
+    .metric-box.emerald .metric-name { color: var(--emerald-700); }
+
+    .metric-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 800;
+      margin: 4px 0 2px;
+    }
+
+    .metric-box.indigo .metric-val { color: var(--indigo-900); }
+    .metric-box.emerald .metric-val { color: var(--emerald-900); }
+
+    .metric-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+
+    @media (max-width: 520px) {
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .compare-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-light);
+      background: var(--bg-page);
+      font-size: 13px;
+    }
+
+    .compare-card.winner {
+      border-color: var(--indigo-600);
+      background: var(--indigo-50);
+    }
+
+    .winner-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--indigo-600);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .note-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .note-box.highlight {
+      background: var(--emerald-50);
+      border-color: var(--emerald-200);
+      color: var(--emerald-900);
+    }
+
+    /* Tarjetas de invariantes */
+    .inv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inv-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      font-size: 13px;
+    }
+
+    .inv-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .inv-badge.i1 {
+      background: var(--indigo-100);
+      color: var(--indigo-700);
+    }
+
+    .inv-badge.i2 {
+      background: var(--emerald-100);
+      color: var(--emerald-700);
+    }
+
+    .inv-status {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .inv-status.i1 { color: var(--indigo-700); }
+    .inv-status.i2 { color: var(--emerald-700); }
+
+    /* Extensión Examen 1995 */
+    .ext-card {
+      margin-top: 18px;
+      border: 2px solid var(--indigo-200);
+    }
+
+    .ext-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .ext-box {
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+    }
+
+    .ext-box.indigo {
+      background: var(--indigo-50);
+      border: 1px solid var(--indigo-200);
+    }
+
+    .ext-box.emerald {
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+    }
+
+    .ext-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ext-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    /* =========================================================================
+       MODAL INTERACTIVO: MANUAL DE USO
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .btn-close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-close-x:hover {
+      background: var(--border-light);
+      color: var(--text-main);
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-light);
+      overflow-x: auto;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--border-light);
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--indigo-600);
+      color: #ffffff;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .modal-body h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .modal-body ul, .modal-body ol {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+
+    .modal-body li {
+      margin-bottom: 6px;
+    }
+
+    .modal-callout {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--indigo-50);
+      border: 1px solid var(--indigo-200);
+      color: var(--indigo-900);
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .modal-callout.amber {
+      background: var(--amber-50);
+      border-color: var(--amber-200);
+      color: var(--amber-900);
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      background: var(--bg-page);
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-mid);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+
+    <!-- CABECERA -->
+    <header class="card">
+      <div class="header-top">
+        <div>
+          <div class="header-badges">
+            <span class="pill-tag">CS1 · Enfoque Semiformal</span>
+            <button id="btnOpenManual" type="button" class="btn-manual">
+              📖 Manual de uso
+            </button>
+          </div>
+          <h1 class="header-title">Simulador de Razonamiento Inductivo: Segmento de Peso Máximo</h1>
+          <p class="header-subtitle">
+            Comprende paso a paso cómo se construye y verifica el algoritmo lineal mediante prefijos
+            <strong class="mono">A[0..i]</strong>, hipótesis inductiva e invariantes.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SELECTOR DE SECUENCIAS -->
+    <section class="card">
+      <div class="sequence-bar">
+        <div class="presets-group">
+          <span class="section-label">Secuencias:</span>
+          <button type="button" data-preset="classic" class="btn-preset active">Clásica mixta</button>
+          <button type="button" data-preset="negatives" class="btn-preset">Todos negativos</button>
+          <button type="button" data-preset="resetSuffix" class="btn-preset">Reinicio de sufijo</button>
+          <button type="button" data-preset="positives" class="btn-preset">Todos positivos</button>
+        </div>
+
+        <form id="customArrayForm" class="custom-form">
+          <input id="customArrayInput" type="text" class="custom-input"
+            placeholder="Ej: 4, -1, 5, -2, 3 (1-15)"
+            aria-label="Secuencia personalizada de enteros separados por comas" />
+          <button type="submit" class="btn-dark">Cargar</button>
+        </form>
+      </div>
+      <div id="inputError" class="error-banner hidden" role="alert"></div>
+    </section>
+
+    <!-- AVISO TOAST TEMPORAL -->
+    <div id="toastBanner" class="toast-banner hidden" role="status">
+      <span id="toastMessage"></span>
+      <button id="btnCloseToast" type="button" class="btn-close-x" style="width:24px;height:24px;font-size:16px;" aria-label="Cerrar aviso">×</button>
+    </div>
+
+    <!-- VISUALIZADOR PRINCIPAL Y CONTROLES -->
+    <section class="card">
+      <div class="viz-header">
+        <div class="viz-status">
+          <span id="stepBadge" class="step-badge">Caso Base (i = 0)</span>
+          <span id="prefixLabel" class="prefix-text">Prefijo procesado: <strong class="mono">A[0..0]</strong></span>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-indigo"></span> Mejor sufijo en i</span>
+          <span class="legend-item"><span class="swatch swatch-emerald"></span> Mejor segmento global</span>
+          <span class="legend-item"><span class="swatch swatch-pending"></span> Pendiente</span>
+        </div>
+      </div>
+
+      <div class="array-scroll">
+        <div id="visualStage" class="visual-stage">
+          <div id="prefixFrame" class="prefix-frame"></div>
+          <div id="cellsRow" class="cells-row"></div>
+
+          <div class="bar-track">
+            <div id="suffixBar" class="segment-bar indigo">
+              <span id="suffixBarText"></span>
+            </div>
+          </div>
+
+          <div class="bar-track">
+            <div id="globalBar" class="segment-bar emerald">
+              <span id="globalBarText"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLES DE EJECUCIÓN -->
+      <div class="controls-wrap">
+        <div class="playback-row">
+          <button id="btnReset" type="button" class="btn-ctrl">⏮ Reiniciar</button>
+          <button id="btnPrev" type="button" class="btn-ctrl">◀ Anterior</button>
+          <button id="btnPlay" type="button" class="btn-ctrl play">▶ Reproducir</button>
+          <button id="btnNext" type="button" class="btn-ctrl primary">Siguiente ▶</button>
+
+          <div class="speed-box">
+            <label for="speedSelect">Velocidad:</label>
+            <select id="speedSelect" class="speed-select" aria-label="Velocidad de reproducción">
+              <option value="2400">Lenta (0.5x)</option>
+              <option value="1300" selected>Normal (1x)</option>
+              <option value="650">Rápida (2x)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- INTERRUPTORES PEDAGÓGICOS -->
+        <div class="toggles-row">
+          <div id="rowExtension" class="toggle-card">
+            <div>
+              <span class="toggle-title">Extensión Examen 1995 (índices O(1))</span>
+              <span class="toggle-desc">Muestra y actualiza ini_sufijo, ini_max y fin_max</span>
+            </div>
+            <button id="toggleExtension" type="button" role="switch" aria-checked="false" class="switch" aria-label="Activar Extensión Examen 1995"></button>
+          </div>
+
+          <div id="rowChallenge" class="toggle-card">
+            <div>
+              <span class="toggle-title">Modo Reto Inductivo</span>
+              <span class="toggle-desc">Responde sobre I1 e I2 antes de revelar cada paso</span>
+            </div>
+            <button id="toggleChallenge" type="button" role="switch" aria-checked="false" class="switch" aria-label="Activar Modo Reto Inductivo"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TARJETA DEL MODO RETO INDUCTIVO -->
+    <section id="challengeCard" class="challenge-card hidden">
+      <div>
+        <h2 class="challenge-title">💡 Reto Inductivo · Antes de revelar el paso</h2>
+        <p id="challengeQuestion" class="challenge-subtitle"></p>
+      </div>
+
+      <div>
+        <p class="challenge-q-label">1. ¿Qué ocurre con <span class="mono">suma_sufijo</span> (I1)?</p>
+        <div class="challenge-grid">
+          <button id="btnChoiceExtend" type="button" class="challenge-opt">
+            <span class="challenge-opt-tag">Extender sufijo anterior</span>
+            <span id="choiceExtendLabel" class="challenge-opt-text"></span>
+          </button>
+          <button id="btnChoiceNew" type="button" class="challenge-opt">
+            <span class="challenge-opt-tag">Reiniciar en A[i]</span>
+            <span id="choiceNewLabel" class="challenge-opt-text"></span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p id="challengeMaxQuestion" class="challenge-q-label">2. ¿Cambia <span class="mono">suma_max</span> (I2)?</p>
+        <div class="challenge-grid">
+          <button id="btnMaxYes" type="button" class="challenge-opt" style="text-align:center;">
+            <span class="challenge-opt-text">Sí, mejora el máximo global</span>
+          </button>
+          <button id="btnMaxNo" type="button" class="challenge-opt" style="text-align:center;">
+            <span class="challenge-opt-text">No, suma_max se mantiene</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="challenge-actions">
+        <button id="btnSubmitChallenge" type="button" class="btn-amber" disabled>
+          Comprobar respuesta y revelar paso
+        </button>
+      </div>
+    </section>
+
+    <!-- RETROALIMENTACIÓN DEL RETO -->
+    <div id="challengeFeedback" class="feedback-box hidden" role="status"></div>
+
+    <!-- PANELES INFERIORES -->
+    <div class="bottom-grid">
+
+      <!-- IZQUIERDA: RAZONAMIENTO INDUCTIVO -->
+      <section class="card">
+        <h2 class="panel-title"><span class="dot dot-indigo"></span> Razonamiento Inductivo en el Paso Actual</h2>
+        <div class="metrics-grid">
+          <div class="metric-box indigo">
+            <span class="metric-name">suma_sufijo</span>
+            <span id="valSumaSufijo" class="metric-val">0</span>
+            <span class="metric-sub">Mejor sufijo que termina en i</span>
+          </div>
+          <div class="metric-box emerald">
+            <span class="metric-name">suma_max</span>
+            <span id="valSumaMax" class="metric-val">0</span>
+            <span class="metric-sub">Mejor segmento en A[0..i]</span>
+          </div>
+        </div>
+        <div id="inductiveDetail"></div>
+      </section>
+
+      <!-- DERECHA: INVARIANTE Y EXTENSIÓN 1995 -->
+      <div>
+        <section class="card">
+          <h2 class="panel-title">
+            <span class="dot dot-emerald"></span>
+            Invariante Verificado en <span id="invPrefixTitle" class="mono" style="color:var(--emerald-700);">A[0..0]</span>
+          </h2>
+          <div class="inv-list">
+            <div class="inv-item">
+              <span class="inv-badge i1">I1</span>
+              <div>
+                <div><strong class="mono">suma_sufijo</strong> es la suma máxima de un segmento no vacío que termina exactamente en <strong id="invI1Pos" class="mono">i = 0</strong>.</div>
+                <div id="invI1Status" class="inv-status i1"></div>
+              </div>
+            </div>
+            <div class="inv-item">
+              <span class="inv-badge i2">I2</span>
+              <div>
+                <div><strong class="mono">suma_max</strong> es la suma máxima de cualquier segmento no vacío contenido en <strong id="invI2Prefix" class="mono">A[0..0]</strong>.</div>
+                <div id="invI2Status" class="inv-status i2"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="extensionCard" class="card ext-card hidden">
+          <h2 class="panel-title">
+            <span class="dot dot-indigo"></span>
+            Extensión Examen 1995 · Índices en O(1)
+          </h2>
+          <div class="ext-metrics">
+            <div class="ext-box indigo">
+              <span class="ext-label" style="color:var(--indigo-700);">ini_sufijo</span>
+              <span id="valIniSufijo" class="ext-val" style="color:var(--indigo-900);">0</span>
+            </div>
+            <div class="ext-box emerald">
+              <span class="ext-label" style="color:var(--emerald-700);">ini_max</span>
+              <span id="valIniMax" class="ext-val" style="color:var(--emerald-900);">0</span>
+            </div>
+            <div class="ext-box emerald">
+              <span class="ext-label" style="color:var(--emerald-700);">fin_max</span>
+              <span id="valFinMax" class="ext-val" style="color:var(--emerald-900);">0</span>
+            </div>
+          </div>
+          <div class="note-box">
+            <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;">
+              Subsegmento ganador: <span id="extCoords" class="mono" style="color:var(--emerald-700);">[0..0]</span>
+            </div>
+            <div id="extExplanation"></div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- MODAL INTERACTIVO: MANUAL DE USO -->
+  <div id="manualModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="manualTitle" class="modal-title">📖 Manual de uso del Simulador</h2>
+          <p class="modal-subtitle">Guía pedagógica y técnica · CS1 Enfoque Semiformal</p>
+        </div>
+        <button id="btnCloseManual" type="button" class="btn-close-x" aria-label="Cerrar manual">×</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="objetivo" class="tab-btn active" aria-selected="true">1. Objetivo pedagógico</button>
+        <button type="button" role="tab" data-tab="visual" class="tab-btn" aria-selected="false">2. Guía visual</button>
+        <button type="button" role="tab" data-tab="controles" class="tab-btn" aria-selected="false">3. Controles y casos</button>
+        <button type="button" role="tab" data-tab="modos" class="tab-btn" aria-selected="false">4. Modos avanzados</button>
+        <button type="button" role="tab" data-tab="notebooklm" class="tab-btn" aria-selected="false">5. Uso con NotebookLM</button>
+      </div>
+
+      <div class="modal-body">
+        <div data-panel="objetivo" class="manual-panel">
+          <h3>Enfoque semiformal e invariantes I1 e I2</h3>
+          <p>
+            Este simulador enseña a <strong>construir y justificar</strong> el algoritmo lineal del <em>Segmento de Peso Máximo</em> mediante <strong>razonamiento inductivo</strong> sobre prefijos <span class="mono">A[0..i]</span>.
+          </p>
+          <p>
+            Suponemos conocida la solución para el prefijo <span class="mono">A[0..i-1]</span> y deducimos cómo incorporar el elemento <span class="mono">A[i]</span> manteniendo dos propiedades invariantes:
+          </p>
+          <div class="modal-callout">
+            <strong>I1 (<span class="mono">suma_sufijo</span>):</strong> suma máxima de cualquier segmento contiguo no vacío que <em>termina exactamente en la posición i</em>.<br />
+            <strong>I2 (<span class="mono">suma_max</span>):</strong> suma máxima de cualquier segmento contiguo no vacío contenido en todo el prefijo <span class="mono">A[0..i]</span>.
+          </div>
+        </div>
+
+        <div data-panel="visual" class="manual-panel hidden">
+          <h3>Significado de los elementos gráficos</h3>
+          <ul>
+            <li><strong>Marco del prefijo (<span class="mono">A[0..i]</span>):</strong> recuadro suave que agrupa los elementos ya procesados. Las celdas a la derecha con borde discontinuo aún no han sido inspeccionadas.</li>
+            <li><strong>Elemento actual (<span class="mono">A[i]</span>):</strong> celda resaltada en color índigo con el puntero superior <span class="mono">i</span>.</li>
+            <li><strong>Barra índigo (<span class="mono">suma_sufijo</span>):</strong> abarca exactamente los índices del mejor sufijo que termina en <span class="mono">i</span>. Observa cómo se estira al extender o se contrae a una sola celda al reiniciar.</li>
+            <li><strong>Barra esmeralda (<span class="mono">suma_max</span>):</strong> marca el mejor segmento global encontrado en <span class="mono">A[0..i]</span>. Solo se mueve cuando <span class="mono">suma_sufijo</span> logra superarla.</li>
+          </ul>
+        </div>
+
+        <div data-panel="controles" class="manual-panel hidden">
+          <h3>Reproducción, velocidades y secuencias</h3>
+          <ul>
+            <li><strong>Controles paso a paso:</strong> usa <em>⏮ Reiniciar</em>, <em>◀ Anterior</em> y <em>Siguiente ▶</em> (o las flechas del teclado <strong>←</strong> y <strong>→</strong>) para analizar cada transición.</li>
+            <li><strong>Reproducción automática:</strong> pulsa <em>▶ Reproducir</em> para avanzar automáticamente. Si ya estás al final, se reinicia desde <span class="mono">i = 0</span>. Puedes cambiar la <strong>Velocidad</strong> (0.5x, 1x, 2x) en vivo sin detener la reproducción.</li>
+            <li><strong>Secuencias predefinidas:</strong> incluye casos clave como <em>Todos negativos</em> (para verificar por qué inicializar el máximo a 0 sería erróneo) y <em>Reinicio de sufijo</em>.</li>
+            <li><strong>Edición manual:</strong> escribe entre 1 y 15 enteros separados por comas (ej. <span class="mono">4, -1, 5, -2, 3</span>) y pulsa <em>Cargar</em>.</li>
+          </ul>
+        </div>
+
+        <div data-panel="modos" class="manual-panel hidden">
+          <h3>Modos avanzados de aprendizaje</h3>
+          <div class="modal-callout">
+            <strong>Extensión Examen 1995 (índices en O(1)):</strong> activa este interruptor para ver cómo obtener las posiciones del segmento ganador (<span class="mono">[ini_max..fin_max]</span>) usando únicamente tres enteros adicionales (<span class="mono">ini_sufijo</span>, <span class="mono">ini_max</span>, <span class="mono">fin_max</span>) sin tablas auxiliares.
+          </div>
+          <div class="modal-callout amber">
+            <strong>Modo Reto Inductivo:</strong> antes de revelar el siguiente elemento, el simulador te pide predecir (1) si conviene extender el sufijo o reiniciar en <span class="mono">A[i]</span>, y (2) si cambiará <span class="mono">suma_max</span>. Recibirás retroalimentación inmediata en cada paso.
+          </div>
+        </div>
+
+        <div data-panel="notebooklm" class="manual-panel hidden">
+          <h3>Cómo combinarlo con el Tutor Socrático en NotebookLM</h3>
+          <ol>
+            <li><strong>Fase 4 (Razonamiento inductivo):</strong> si el tutor te pregunta qué ocurre al encontrar un número negativo, carga una secuencia corta aquí (como <span class="mono">4, -1, 5</span>) y observa la comparación entre extender y reiniciar.</li>
+            <li><strong>Fase 6 (Verificación):</strong> usa el preset <em>Todos negativos</em> para comprobar casos límite y redacta el invariante con tus propias palabras en el chat del tutor.</li>
+            <li><strong>Autoevaluación:</strong> activa el <em>Modo Reto Inductivo</em> junto a la <em>Extensión Examen 1995</em> hasta acertar toda la traza sin dudas.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span style="font-size:12px;color:var(--text-soft);">Pulsa <span class="kbd">Esc</span> o haz clic fuera para cerrar</span>
+        <button id="btnCloseManualFooter" type="button" class="btn-ctrl primary">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. PRESETS Y GEOMETRÍA
+      // =========================================================================
+      const PRESETS = {
+        classic: [-2, 1, -3, 4, -1, 2, 1, -5, 4],
+        negatives: [-5, -2, -8, -1, -4],
+        resetSuffix: [3, -5, 4, 2, -1, 3],
+        positives: [2, 4, 1, 5, 3]
+      };
+
+      const CELL_WIDTH = 66;
+      const CELL_GAP = 10;
+      const PADDING_X = 8;
+
+      // =========================================================================
+      // 2. ESTADO GLOBAL
+      // =========================================================================
+      const state = {
+        array: PRESETS.classic.slice(),
+        activePreset: 'classic',
+        steps: [],
+        currentStep: 0,
+        extensionEnabled: false,
+        challengeEnabled: false,
+        pendingChallengeStep: null,
+        selectedDecision: null,
+        selectedMaxChange: null,
+        playSpeed: 1300,
+        playTimer: null,
+        toastTimer: null
+      };
+
+      // =========================================================================
+      // 3. REFERENCIAS AL DOM (DECLARACIÓN ÚNICA)
+      // =========================================================================
+      const els = {
+        presetBtns: document.querySelectorAll('.btn-preset'),
+        customForm: document.getElementById('customArrayForm'),
+        customInput: document.getElementById('customArrayInput'),
+        inputError: document.getElementById('inputError'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastMessage: document.getElementById('toastMessage'),
+        btnCloseToast: document.getElementById('btnCloseToast'),
+
+        stepBadge: document.getElementById('stepBadge'),
+        prefixLabel: document.getElementById('prefixLabel'),
+        visualStage: document.getElementById('visualStage'),
+        prefixFrame: document.getElementById('prefixFrame'),
+        cellsRow: document.getElementById('cellsRow'),
+        suffixBar: document.getElementById('suffixBar'),
+        suffixBarText: document.getElementById('suffixBarText'),
+        globalBar: document.getElementById('globalBar'),
+        globalBarText: document.getElementById('globalBarText'),
+
+        btnReset: document.getElementById('btnReset'),
+        btnPrev: document.getElementById('btnPrev'),
+        btnPlay: document.getElementById('btnPlay'),
+        btnNext: document.getElementById('btnNext'),
+        speedSelect: document.getElementById('speedSelect'),
+
+        rowExtension: document.getElementById('rowExtension'),
+        toggleExtension: document.getElementById('toggleExtension'),
+        rowChallenge: document.getElementById('rowChallenge'),
+        toggleChallenge: document.getElementById('toggleChallenge'),
+
+        challengeCard: document.getElementById('challengeCard'),
+        challengeQuestion: document.getElementById('challengeQuestion'),
+        challengeMaxQuestion: document.getElementById('challengeMaxQuestion'),
+        btnChoiceExtend: document.getElementById('btnChoiceExtend'),
+        btnChoiceNew: document.getElementById('btnChoiceNew'),
+        choiceExtendLabel: document.getElementById('choiceExtendLabel'),
+        choiceNewLabel: document.getElementById('choiceNewLabel'),
+        btnMaxYes: document.getElementById('btnMaxYes'),
+        btnMaxNo: document.getElementById('btnMaxNo'),
+        btnSubmitChallenge: document.getElementById('btnSubmitChallenge'),
+        challengeFeedback: document.getElementById('challengeFeedback'),
+
+        valSumaSufijo: document.getElementById('valSumaSufijo'),
+        valSumaMax: document.getElementById('valSumaMax'),
+        inductiveDetail: document.getElementById('inductiveDetail'),
+
+        invPrefixTitle: document.getElementById('invPrefixTitle'),
+        invI1Pos: document.getElementById('invI1Pos'),
+        invI1Status: document.getElementById('invI1Status'),
+        invI2Prefix: document.getElementById('invI2Prefix'),
+        invI2Status: document.getElementById('invI2Status'),
+
+        extensionCard: document.getElementById('extensionCard'),
+        valIniSufijo: document.getElementById('valIniSufijo'),
+        valIniMax: document.getElementById('valIniMax'),
+        valFinMax: document.getElementById('valFinMax'),
+        extCoords: document.getElementById('extCoords'),
+        extExplanation: document.getElementById('extExplanation'),
+
+        btnOpenManual: document.getElementById('btnOpenManual'),
+        manualModal: document.getElementById('manualModal'),
+        btnCloseManual: document.getElementById('btnCloseManual'),
+        btnCloseManualFooter: document.getElementById('btnCloseManualFooter'),
+        manualTabs: document.querySelectorAll('.tab-btn'),
+        manualPanels: document.querySelectorAll('.manual-panel')
+      };
+
+      // =========================================================================
+      // 4. PRECOMPUTACIÓN DE PASOS INDUCTIVOS
+      // =========================================================================
+      function computeSteps(arr) {
+        const steps = [];
+        for (let i = 0; i < arr.length; i++) {
+          const val = arr[i];
+          if (i === 0) {
+            steps.push({
+              i: 0,
+              val: val,
+              isBase: true,
+              prevSumaSufijo: null,
+              prevSumaMax: null,
+              extenderVal: null,
+              nuevoVal: val,
+              decision: 'base',
+              sumaSufijo: val,
+              iniSufijo: 0,
+              sumaMax: val,
+              iniMax: 0,
+              finMax: 0,
+              updatedMax: true
+            });
+          } else {
+            const prev = steps[i - 1];
+            const extenderVal = prev.sumaSufijo + val;
+            const nuevoVal = val;
+            const shouldExtend = extenderVal >= nuevoVal;
+            const sumaSufijo = shouldExtend ? extenderVal : nuevoVal;
+            const iniSufijo = shouldExtend ? prev.iniSufijo : i;
+            const decision = shouldExtend ? 'extend' : 'new';
+
+            const updatedMax = sumaSufijo > prev.sumaMax;
+            const sumaMax = updatedMax ? sumaSufijo : prev.sumaMax;
+            const iniMax = updatedMax ? iniSufijo : prev.iniMax;
+            const finMax = updatedMax ? i : prev.finMax;
+
+            steps.push({
+              i: i,
+              val: val,
+              isBase: false,
+              prevSumaSufijo: prev.sumaSufijo,
+              prevSumaMax: prev.sumaMax,
+              extenderVal: extenderVal,
+              nuevoVal: nuevoVal,
+              decision: decision,
+              sumaSufijo: sumaSufijo,
+              iniSufijo: iniSufijo,
+              sumaMax: sumaMax,
+              iniMax: iniMax,
+              finMax: finMax,
+              updatedMax: updatedMax
+            });
+          }
+        }
+        return steps;
+      }
+
+      // =========================================================================
+      // 5. UTILIDADES DE INTERFAZ
+      // =========================================================================
+      function formatSigned(n) {
+        return n >= 0 ? '+ ' + n : '- ' + Math.abs(n);
+      }
+
+      function showToast(msg) {
+        if (state.toastTimer !== null) {
+          clearTimeout(state.toastTimer);
+        }
+        els.toastMessage.textContent = msg;
+        els.toastBanner.classList.remove('hidden');
+        state.toastTimer = setTimeout(function () {
+          els.toastBanner.classList.add('hidden');
+          state.toastTimer = null;
+        }, 4200);
+      }
+
+      function hideToast() {
+        if (state.toastTimer !== null) {
+          clearTimeout(state.toastTimer);
+          state.toastTimer = null;
+        }
+        els.toastBanner.classList.add('hidden');
+      }
+
+      function updatePlayButtonUI() {
+        const isPlaying = state.playTimer !== null;
+        if (isPlaying) {
+          els.btnPlay.textContent = '⏸ Pausar';
+          els.btnPlay.classList.add('playing');
+        } else {
+          els.btnPlay.textContent = '▶ Reproducir';
+          els.btnPlay.classList.remove('playing');
+        }
+      }
+
+      function updateSwitchUI(btn, isOn, activeClass) {
+        btn.setAttribute('aria-checked', String(isOn));
+        btn.classList.toggle(activeClass, isOn);
+      }
+
+      function updatePresetButtons() {
+        els.presetBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.preset === state.activePreset);
+        });
+      }
+
+      // =========================================================================
+      // 6. RENDERIZADO PRINCIPAL
+      // =========================================================================
+      function render() {
+        const arr = state.array;
+        const step = state.steps[state.currentStep];
+        const n = arr.length;
+
+        const totalWidth = PADDING_X * 2 + n * CELL_WIDTH + (n - 1) * CELL_GAP;
+        els.visualStage.style.width = totalWidth + 'px';
+
+        // Estado del paso
+        if (step.isBase) {
+          els.stepBadge.textContent = 'Caso Base (i = 0)';
+          els.stepBadge.className = 'step-badge';
+        } else {
+          els.stepBadge.textContent = 'Paso Inductivo (i = ' + step.i + ' de ' + (n - 1) + ')';
+          els.stepBadge.className = 'step-badge inductive';
+        }
+        els.prefixLabel.innerHTML = 'Prefijo procesado: <strong class="mono">A[0..' + step.i + ']</strong>';
+
+        // Marco del prefijo A[0..i]
+        const prefixWidth = PADDING_X * 2 + (step.i + 1) * CELL_WIDTH + step.i * CELL_GAP;
+        els.prefixFrame.style.width = prefixWidth + 'px';
+
+        // Celdas del vector
+        els.cellsRow.style.paddingLeft = PADDING_X + 'px';
+        els.cellsRow.style.gap = CELL_GAP + 'px';
+        els.cellsRow.innerHTML = '';
+
+        for (let idx = 0; idx < n; idx++) {
+          const val = arr[idx];
+          const isCurrent = idx === step.i;
+          const isProcessed = idx <= step.i;
+          const isPendingChallenge = state.pendingChallengeStep === idx;
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'cell-wrapper';
+          wrapper.style.width = CELL_WIDTH + 'px';
+
+          // Puntero superior
+          if (isCurrent) {
+            const ptr = document.createElement('div');
+            ptr.className = 'cell-pointer';
+            ptr.innerHTML = '<span class="pointer-pill">i = ' + idx + '</span><span class="pointer-arrow"></span>';
+            wrapper.appendChild(ptr);
+          } else if (isPendingChallenge) {
+            const ptr = document.createElement('div');
+            ptr.className = 'cell-pointer';
+            ptr.innerHTML = '<span class="pointer-pill challenge">¿i = ' + idx + '?</span><span class="pointer-arrow challenge"></span>';
+            wrapper.appendChild(ptr);
+          }
+
+          // Índice encima de la celda
+          const idxTop = document.createElement('span');
+          idxTop.className = 'cell-index-top' + (isProcessed ? ' processed' : '');
+          idxTop.textContent = '[' + idx + ']';
+          wrapper.appendChild(idxTop);
+
+          // Valor de la celda
+          const box = document.createElement('div');
+          let boxClass = 'cell-box ';
+          if (isPendingChallenge) {
+            boxClass += 'challenge-target';
+          } else if (isCurrent) {
+            boxClass += 'current';
+          } else if (isProcessed) {
+            boxClass += 'processed';
+          } else {
+            boxClass += 'pending';
+          }
+          box.className = boxClass;
+          box.textContent = val;
+          wrapper.appendChild(box);
+
+          els.cellsRow.appendChild(wrapper);
+        }
+
+        // Barras alineadas
+        function getBarMetrics(startIdx, endIdx) {
+          const left = PADDING_X + startIdx * (CELL_WIDTH + CELL_GAP);
+          const count = endIdx - startIdx + 1;
+          const width = count * CELL_WIDTH + (count - 1) * CELL_GAP;
+          return { left: left, width: width };
+        }
+
+        const sufM = getBarMetrics(step.iniSufijo, step.i);
+        els.suffixBar.style.left = sufM.left + 'px';
+        els.suffixBar.style.width = sufM.width + 'px';
+        els.suffixBarText.textContent = state.extensionEnabled
+          ? 'Sufijo [' + step.iniSufijo + '..' + step.i + '] = ' + step.sumaSufijo
+          : 'Sufijo = ' + step.sumaSufijo;
+        els.suffixBar.title = 'Mejor sufijo en i=' + step.i + ': ' + step.sumaSufijo + ' ([' + step.iniSufijo + '..' + step.i + '])';
+
+        const globM = getBarMetrics(step.iniMax, step.finMax);
+        els.globalBar.style.left = globM.left + 'px';
+        els.globalBar.style.width = globM.width + 'px';
+        els.globalBarText.textContent = state.extensionEnabled
+          ? 'Máximo [' + step.iniMax + '..' + step.finMax + '] = ' + step.sumaMax
+          : 'Máximo = ' + step.sumaMax;
+        els.globalBar.title = 'Mejor segmento global en A[0..' + step.i + ']: ' + step.sumaMax + ' ([' + step.iniMax + '..' + step.finMax + '])';
+
+        // Métricas y detalle inductivo
+        els.valSumaSufijo.textContent = step.sumaSufijo;
+        els.valSumaMax.textContent = step.sumaMax;
+
+        if (step.isBase) {
+          els.inductiveDetail.innerHTML =
+            '<div class="note-box">' +
+              '<strong style="color:var(--text-main);">Caso Base (i = 0):</strong> ' +
+              'El prefijo <span class="mono">A[0..0]</span> tiene un único elemento (<strong class="mono">' + step.val + '</strong>). ' +
+              'Por tanto, <span class="mono">suma_sufijo = ' + step.val + '</span> y <span class="mono">suma_max = ' + step.val + '</span>.' +
+            '</div>';
+        } else {
+          const extendWins = step.decision === 'extend';
+          els.inductiveDetail.innerHTML =
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-soft);">' +
+              'Comparación explícita al incorporar A[' + step.i + '] = ' + step.val +
+            '</div>' +
+            '<div class="compare-grid">' +
+              '<div class="compare-card' + (extendWins ? ' winner' : '') + '">' +
+                '<div style="font-weight:700;margin-bottom:4px;">Extender sufijo' + (extendWins ? '<span class="winner-badge">GANA</span>' : '') + '</div>' +
+                '<div class="mono" style="font-weight:800;font-size:14px;">' + step.prevSumaSufijo + ' ' + formatSigned(step.val) + ' = ' + step.extenderVal + '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' +
+                  (extendWins ? 'El sufijo anterior suma ≥ 0 y conviene extenderlo.' : 'El sufijo anterior es negativo y empeora la suma.') +
+                '</div>' +
+              '</div>' +
+              '<div class="compare-card' + (!extendWins ? ' winner' : '') + '">' +
+                '<div style="font-weight:700;margin-bottom:4px;">Reiniciar en A[' + step.i + ']' + (!extendWins ? '<span class="winner-badge">GANA</span>' : '') + '</div>' +
+                '<div class="mono" style="font-weight:800;font-size:14px;">A[' + step.i + '] = ' + step.nuevoVal + '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' +
+                  (!extendWins ? 'Empezar de nuevo descarta el lastre negativo.' : 'Empezar de nuevo da un valor menor o igual.') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="note-box' + (step.updatedMax ? ' highlight' : '') + '">' +
+              '<strong>Comparación para I2 (global):</strong> ' +
+              (step.updatedMax
+                ? '<span class="mono">nueva suma_sufijo (' + step.sumaSufijo + ') &gt; suma_max_ant (' + step.prevSumaMax + ')</span> → actualizamos <strong class="mono">suma_max = ' + step.sumaMax + '</strong>.'
+                : '<span class="mono">nueva suma_sufijo (' + step.sumaSufijo + ') ≤ suma_max_ant (' + step.prevSumaMax + ')</span> → mantenemos <strong class="mono">suma_max = ' + step.sumaMax + '</strong>.') +
+            '</div>';
+        }
+
+        // Invariantes
+        els.invPrefixTitle.textContent = 'A[0..' + step.i + ']';
+        els.invI1Pos.textContent = 'i = ' + step.i;
+        els.invI1Status.textContent = '✓ Cumplido: suma_sufijo = ' + step.sumaSufijo + ' (segmento A[' + step.iniSufijo + '..' + step.i + ']).';
+        els.invI2Prefix.textContent = 'A[0..' + step.i + ']';
+        els.invI2Status.textContent = '✓ Cumplido: suma_max = ' + step.sumaMax + ' (segmento A[' + step.iniMax + '..' + step.finMax + ']).';
+
+        // Extensión Examen 1995
+        if (state.extensionEnabled) {
+          els.extensionCard.classList.remove('hidden');
+          els.valIniSufijo.textContent = step.iniSufijo;
+          els.valIniMax.textContent = step.iniMax;
+          els.valFinMax.textContent = step.finMax;
+          els.extCoords.textContent = '[' + step.iniMax + '..' + step.finMax + ']';
+
+          if (step.isBase) {
+            els.extExplanation.textContent = 'En el caso base, los tres índices apuntan a 0. Solo se usan 3 enteros adicionales en memoria O(1).';
+          } else {
+            const sMsg = step.decision === 'extend'
+              ? 'Al extender el sufijo, ini_sufijo permanece en ' + step.iniSufijo + '.'
+              : 'Al reiniciar el sufijo, ini_sufijo pasa a i = ' + step.i + '.';
+            const mMsg = step.updatedMax
+              ? ' Como se superó suma_max, [ini_max..fin_max] se actualiza a [' + step.iniMax + '..' + step.finMax + '].'
+              : ' Como no se superó suma_max, [ini_max..fin_max] se mantiene en [' + step.iniMax + '..' + step.finMax + '].';
+            els.extExplanation.textContent = sMsg + mMsg;
+          }
+        } else {
+          els.extensionCard.classList.add('hidden');
+        }
+
+        // Estado de botones
+        const atStart = state.currentStep === 0;
+        const atEnd = state.currentStep === n - 1;
+        els.btnPrev.disabled = atStart && state.pendingChallengeStep === null;
+        els.btnNext.disabled = atEnd || state.pendingChallengeStep !== null;
+        els.btnPlay.disabled = n <= 1;
+        updatePlayButtonUI();
+      }
+
+      // =========================================================================
+      // 7. CONTROL DE REPRODUCCIÓN AUTOMÁTICA (BUG FIX ROBUSTO)
+      // =========================================================================
+      function stopAutoPlay() {
+        if (state.playTimer !== null) {
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+        }
+        updatePlayButtonUI();
+      }
+
+      function scheduleAutoPlayTick() {
+        if (state.playTimer !== null) {
+          clearInterval(state.playTimer);
+        }
+        state.playTimer = setInterval(function () {
+          if (state.currentStep >= state.steps.length - 1) {
+            stopAutoPlay();
+            return;
+          }
+          state.currentStep += 1;
+          render();
+          if (state.currentStep >= state.steps.length - 1) {
+            stopAutoPlay();
+          }
+        }, state.playSpeed);
+        updatePlayButtonUI();
+      }
+
+      function toggleAutoPlay() {
+        // Si ya está reproduciendo, pausar limpiamente
+        if (state.playTimer !== null) {
+          stopAutoPlay();
+          return;
+        }
+
+        if (state.steps.length <= 1) return;
+
+        // Si está en Modo Reto Inductivo, desactivarlo con aviso y comenzar
+        if (state.challengeEnabled) {
+          state.challengeEnabled = false;
+          updateSwitchUI(els.toggleChallenge, false, 'on-amber');
+          clearChallengeUI();
+          hideChallengeFeedback();
+          showToast('Modo Reto desactivado para reproducción automática.');
+        }
+
+        hideChallengeFeedback();
+
+        // Si ya está en el último paso, reiniciar automáticamente a i = 0
+        if (state.currentStep >= state.steps.length - 1) {
+          state.currentStep = 0;
+          render();
+          scheduleAutoPlayTick();
+          return;
+        }
+
+        // Avanzar inmediatamente el primer paso para respuesta instantánea y continuar
+        state.currentStep += 1;
+        render();
+
+        if (state.currentStep < state.steps.length - 1) {
+          scheduleAutoPlayTick();
+        } else {
+          stopAutoPlay();
+        }
+      }
+
+      // =========================================================================
+      // 8. MODO RETO INDUCTIVO
+      // =========================================================================
+      function clearChallengeUI() {
+        state.pendingChallengeStep = null;
+        state.selectedDecision = null;
+        state.selectedMaxChange = null;
+        els.challengeCard.classList.add('hidden');
+        updateChallengeSelectionUI();
+      }
+
+      function hideChallengeFeedback() {
+        els.challengeFeedback.classList.add('hidden');
+      }
+
+      function updateChallengeSelectionUI() {
+        els.btnChoiceExtend.classList.toggle('selected-indigo', state.selectedDecision === 'extend');
+        els.btnChoiceNew.classList.toggle('selected-indigo', state.selectedDecision === 'new');
+        els.btnMaxYes.classList.toggle('selected-emerald', state.selectedMaxChange === true);
+        els.btnMaxNo.classList.toggle('selected-emerald', state.selectedMaxChange === false);
+        els.btnSubmitChallenge.disabled = (state.selectedDecision === null || state.selectedMaxChange === null);
+      }
+
+      function openChallengeForStep(nextIdx) {
+        const nextStep = state.steps[nextIdx];
+        state.pendingChallengeStep = nextIdx;
+        state.selectedDecision = null;
+        state.selectedMaxChange = null;
+        hideChallengeFeedback();
+
+        els.challengeQuestion.innerHTML =
+          'Al procesar <strong class="mono">A[' + nextIdx + '] = ' + nextStep.val + '</strong> ' +
+          '(con <strong class="mono">suma_sufijo_ant = ' + nextStep.prevSumaSufijo + '</strong> y ' +
+          '<strong class="mono">suma_max_ant = ' + nextStep.prevSumaMax + '</strong>):';
+
+        els.choiceExtendLabel.textContent = nextStep.prevSumaSufijo + ' ' + formatSigned(nextStep.val) + ' = ' + nextStep.extenderVal;
+        els.choiceNewLabel.textContent = 'A[' + nextIdx + '] = ' + nextStep.val;
+        els.challengeMaxQuestion.innerHTML =
+          '2. Comparando el nuevo <span class="mono">suma_sufijo</span> con <span class="mono">suma_max_ant = ' + nextStep.prevSumaMax + '</span>, ¿cambia <span class="mono">suma_max</span> (I2)?';
+
+        updateChallengeSelectionUI();
+        els.challengeCard.classList.remove('hidden');
+        render();
+      }
+
+      function handleChallengeSubmit() {
+        if (state.pendingChallengeStep === null || state.selectedDecision === null || state.selectedMaxChange === null) return;
+        const targetIdx = state.pendingChallengeStep;
+        const targetStep = state.steps[targetIdx];
+        const okI1 = state.selectedDecision === targetStep.decision;
+        const okI2 = state.selectedMaxChange === targetStep.updatedMax;
+        const allOk = okI1 && okI2;
+
+        state.currentStep = targetIdx;
+        clearChallengeUI();
+
+        const msgI1 = targetStep.decision === 'extend'
+          ? 'Extender da <strong class="mono">' + targetStep.extenderVal + '</strong> (≥ <strong class="mono">' + targetStep.val + '</strong>), así que mantenemos el sufijo previo.'
+          : 'El sufijo previo era negativo (<strong class="mono">' + targetStep.prevSumaSufijo + '</strong>), por lo que reiniciar en <strong class="mono">' + targetStep.val + '</strong> maximiza I1.';
+
+        const msgI2 = targetStep.updatedMax
+          ? 'Como <strong class="mono">suma_sufijo (' + targetStep.sumaSufijo + ') &gt; suma_max_ant (' + targetStep.prevSumaMax + ')</strong>, <strong>sí</strong> cambia a <strong class="mono">' + targetStep.sumaMax + '</strong>.'
+          : 'Como <strong class="mono">suma_sufijo (' + targetStep.sumaSufijo + ') ≤ suma_max_ant (' + targetStep.prevSumaMax + ')</strong>, <strong class="mono">suma_max</strong> se mantiene en <strong class="mono">' + targetStep.sumaMax + '</strong>.';
+
+        els.challengeFeedback.className = 'feedback-box ' + (allOk ? 'ok' : 'err');
+        els.challengeFeedback.innerHTML =
+          '<strong>' + (allOk ? '✓ ¡Correcto! Has acertado I1 e I2.' : '✕ Revisa el razonamiento de este paso:') + '</strong>' +
+          '<p><strong>' + (okI1 ? '✓' : '✕') + ' I1 (suma_sufijo):</strong> ' + msgI1 + '</p>' +
+          '<p><strong>' + (okI2 ? '✓' : '✕') + ' I2 (suma_max):</strong> ' + msgI2 + '</p>';
+        els.challengeFeedback.classList.remove('hidden');
+
+        render();
+      }
+
+      // =========================================================================
+      // 9. NAVEGACIÓN MANUAL Y CARGA DE SECUENCIAS
+      // =========================================================================
+      function stepNext() {
+        stopAutoPlay();
+        if (state.currentStep >= state.steps.length - 1) return;
+        if (state.challengeEnabled) {
+          openChallengeForStep(state.currentStep + 1);
+          return;
+        }
+        hideChallengeFeedback();
+        state.currentStep += 1;
+        render();
+      }
+
+      function stepPrev() {
+        stopAutoPlay();
+        hideChallengeFeedback();
+        if (state.pendingChallengeStep !== null) {
+          clearChallengeUI();
+          render();
+          return;
+        }
+        if (state.currentStep > 0) {
+          state.currentStep -= 1;
+          render();
+        }
+      }
+
+      function resetSim() {
+        stopAutoPlay();
+        clearChallengeUI();
+        hideChallengeFeedback();
+        state.currentStep = 0;
+        render();
+      }
+
+      function loadArray(newArr, presetKey) {
+        stopAutoPlay();
+        clearChallengeUI();
+        hideChallengeFeedback();
+        els.inputError.classList.add('hidden');
+
+        state.array = newArr.slice();
+        state.activePreset = presetKey || null;
+        state.steps = computeSteps(state.array);
+        state.currentStep = 0;
+        els.customInput.value = state.array.join(', ');
+
+        updatePresetButtons();
+        render();
+      }
+
+      // =========================================================================
+      // 10. MODAL MANUAL DE USO
+      // =========================================================================
+      function openManual() {
+        stopAutoPlay();
+        els.manualModal.classList.remove('hidden');
+        els.btnCloseManual.focus();
+      }
+
+      function closeManual() {
+        els.manualModal.classList.add('hidden');
+      }
+
+      function selectTab(tabKey) {
+        els.manualTabs.forEach(function (tab) {
+          const active = tab.dataset.tab === tabKey;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', String(active));
+        });
+        els.manualPanels.forEach(function (panel) {
+          panel.classList.toggle('hidden', panel.dataset.panel !== tabKey);
+        });
+      }
+
+      // =========================================================================
+      // 11. EVENTOS
+      // =========================================================================
+      els.presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const key = btn.dataset.preset;
+          if (PRESETS[key]) {
+            loadArray(PRESETS[key], key);
+          }
+        });
+      });
+
+      els.customForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const raw = els.customInput.value.trim();
+        if (!raw) {
+          els.inputError.textContent = 'Introduce entre 1 y 15 números enteros separados por comas.';
+          els.inputError.classList.remove('hidden');
+          return;
+        }
+        const parts = raw.split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+        if (parts.length < 1 || parts.length > 15) {
+          els.inputError.textContent = 'La secuencia debe contener entre 1 y 15 números enteros.';
+          els.inputError.classList.remove('hidden');
+          return;
+        }
+        const parsed = [];
+        for (let i = 0; i < parts.length; i++) {
+          if (!/^-?\d+$/.test(parts[i])) {
+            els.inputError.textContent = 'Valor no válido: "' + parts[i] + '". Usa solo enteros separados por comas (ej: 4, -1, 5).';
+            els.inputError.classList.remove('hidden');
+            return;
+          }
+          parsed.push(parseInt(parts[i], 10));
+        }
+        loadArray(parsed, null);
+      });
+
+      els.btnCloseToast.addEventListener('click', hideToast);
+
+      els.btnReset.addEventListener('click', resetSim);
+      els.btnPrev.addEventListener('click', stepPrev);
+      els.btnPlay.addEventListener('click', toggleAutoPlay);
+      els.btnNext.addEventListener('click', stepNext);
+
+      els.speedSelect.addEventListener('change', function (e) {
+        state.playSpeed = parseInt(e.target.value, 10) || 1300;
+        if (state.playTimer !== null) {
+          scheduleAutoPlayTick();
+        }
+      });
+
+      function toggleExtensionHandler() {
+        state.extensionEnabled = !state.extensionEnabled;
+        updateSwitchUI(els.toggleExtension, state.extensionEnabled, 'on-indigo');
+        render();
+      }
+
+      function toggleChallengeHandler() {
+        state.challengeEnabled = !state.challengeEnabled;
+        updateSwitchUI(els.toggleChallenge, state.challengeEnabled, 'on-amber');
+        if (state.challengeEnabled) {
+          stopAutoPlay();
+        } else {
+          clearChallengeUI();
+          hideChallengeFeedback();
+        }
+        render();
+      }
+
+      els.rowExtension.addEventListener('click', toggleExtensionHandler);
+      els.rowChallenge.addEventListener('click', toggleChallengeHandler);
+
+      els.btnChoiceExtend.addEventListener('click', function () {
+        state.selectedDecision = 'extend';
+        updateChallengeSelectionUI();
+      });
+      els.btnChoiceNew.addEventListener('click', function () {
+        state.selectedDecision = 'new';
+        updateChallengeSelectionUI();
+      });
+      els.btnMaxYes.addEventListener('click', function () {
+        state.selectedMaxChange = true;
+        updateChallengeSelectionUI();
+      });
+      els.btnMaxNo.addEventListener('click', function () {
+        state.selectedMaxChange = false;
+        updateChallengeSelectionUI();
+      });
+      els.btnSubmitChallenge.addEventListener('click', handleChallengeSubmit);
+
+      // Modal manual
+      els.btnOpenManual.addEventListener('click', openManual);
+      els.btnCloseManual.addEventListener('click', closeManual);
+      els.btnCloseManualFooter.addEventListener('click', closeManual);
+      els.manualModal.addEventListener('click', function (e) {
+        if (e.target === els.manualModal) closeManual();
+      });
+      els.manualTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          selectTab(tab.dataset.tab);
+        });
+      });
+
+      // Teclado
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !els.manualModal.classList.contains('hidden')) {
+          closeManual();
+          return;
+        }
+        if (!els.manualModal.classList.contains('hidden')) return;
+        if (document.activeElement === els.customInput) return;
+        if (e.key === 'ArrowRight' && !els.btnNext.disabled) {
+          stepNext();
+        } else if (e.key === 'ArrowLeft' && !els.btnPrev.disabled) {
+          stepPrev();
+        }
+      });
+
+      // =========================================================================
+      // 12. ARRANQUE INICIAL
+      // =========================================================================
+      loadArray(PRESETS.classic, 'classic');
+    });
+  </script>
+</body>
+</html>
